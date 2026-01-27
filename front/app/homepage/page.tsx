@@ -208,7 +208,7 @@ export default function Home() {
   >
     RECHERCHE D&apos;ALTERNANCE
     <br className="block" />
-    DÉVELOPPEMENT IA / DATA
+    DÉVELOPPEMENT Full-Stack / IA / DATA
 
     {/* Effet de scan vertical */}
     <motion.div
