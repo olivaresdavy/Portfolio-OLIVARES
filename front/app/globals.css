@@ -25,6 +25,110 @@ body {
 }
 
 /* ===============================
+   TRANSITION DE PAGE
+================================= */
+.page-fade {
+  animation: page-fade-in 0.35s ease-out both;
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ===============================
+   DÉCOR DE FOND (circuit + halo)
+================================= */
+.circuit-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  z-index: 0;
+
+  /* `isolation` crée un contexte de composition dédié : le halo au-dessus ne peut
+     plus forcer le navigateur à re-rastériser le fond à chaque frame.
+     `contain` empêche tout recalcul de layout à l'extérieur de cette couche. */
+  isolation: isolate;
+  contain: strict;
+}
+
+.circuit-frame {
+  position: absolute;
+  inset: 0;
+
+  /* Promotion en couche GPU : l'image est rastérisée une seule fois. */
+  transform: translateZ(0);
+}
+
+.circuit-img {
+  object-fit: cover;
+  opacity: 0.1;
+}
+
+/* Portrait : le circuit pivote d'un quart de tour pour remplir la hauteur.
+   L'ancienne règle écrivait `rotate(90g)` — unité invalide, donc jamais appliquée.
+   La boîte est dimensionnée en coordonnées inversées (100vh × 100vw) afin de
+   couvrir exactement le viewport une fois pivotée. */
+@media (orientation: portrait) {
+  .circuit-frame {
+    inset: auto;
+    width: 100vh;
+    height: 100vw;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(90deg) translateZ(0);
+    transform-origin: center center;
+  }
+}
+
+/* Halo lumineux pulsé.
+   - `mix-blend-mode: screen` reproduit le rendu additif d'origine. Sans lui, le
+     dégradé se composerait en `source-over` et poserait un voile bleu opaque sur
+     toute la page. Il reste peu coûteux ici : `isolation` sur le parent confine le
+     groupe de fusion à cette couche, dont le fond est une simple texture GPU
+     (l'ancien coût venait du mélange avec 36 100 courbes de Bézier).
+   - Un dégradé radial est diffus par nature : `filter: blur(40px)`, qui était
+     recalculé à chaque frame sur toute la surface, devient inutile. */
+.circuit-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: radial-gradient(circle at center, #00aeef 0%, transparent 70%);
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: circuit-pulse 8s ease-in-out infinite;
+}
+
+@keyframes circuit-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+  /* Pic calibré par mesure de luminance pour retrouver le rendu d'origine.
+     Les deux calques superposés d'avant (`soft-light` + `screen`, chacun flouté
+     à 40px) atténuaient fortement le halo : un unique calque `screen` non flouté
+     doit être ramené à ~0.12 pour restituer la même discrétion. */
+  50% {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0.12;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.5);
+    opacity: 0;
+  }
+}
+
+/* ===============================
    IMAGES / EFFETS
 ================================= */
 .centered-image {
@@ -70,15 +174,6 @@ body {
   }
 }
 
-@keyframes breath {
-  0%, 100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.05);
-  }
-}
-
 @keyframes avatarFloat {
   0%, 100% {
     transform: translateY(0) scale(1);
@@ -88,17 +183,17 @@ body {
   }
 }
 
+/* `will-change` promeut l'élément en couche GPU : le flou (blur-3xl) n'est
+   rastérisé qu'une fois, la mise à l'échelle est ensuite gérée par le compositeur. */
 .animate-pulse-glow {
   animation: pulse-glow 4s ease-in-out infinite;
-}
-
-.animate-breath {
-  animation: breath 5s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 /* Animation uniquement (aucune position ici) */
 .animate-avatarFloat {
   animation: avatarFloat 3s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* MODE PORTRAIT / MOBILE — POSITION AVATAR EN HAUT-DROITE */
@@ -153,6 +248,27 @@ body {
 .animate-text-scan {
   background-size: 200% auto;
   animation: text-scan 6s linear infinite alternate;
+}
+
+/* ===============================
+   ACCESSIBILITÉ — MOUVEMENT RÉDUIT
+   Neutralise les boucles infinies pour les utilisateurs qui le demandent
+   (et allège d'autant les appareils modestes).
+================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .circuit-glow {
+    opacity: 0.25;
+    transform: translate(-50%, -50%) scale(1.5);
+  }
 }
 
 

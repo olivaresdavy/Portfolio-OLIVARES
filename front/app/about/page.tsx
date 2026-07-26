@@ -51,7 +51,7 @@ export default function About() {
               sizes="180px"
               priority
               style={{ objectFit: 'cover', borderRadius: '9999px' }}
-              className="avatar-img border-4 border-blue-500 shadow-[0_0_30px_#00aaff] animate-breath animate-avatarFloat"
+              className="avatar-img border-4 border-blue-500 shadow-[0_0_30px_#00aaff] animate-avatarFloat"
             />
           </div>
         </Link>

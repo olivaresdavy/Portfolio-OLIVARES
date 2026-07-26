@@ -3,128 +3,24 @@ import CircuitAnimation from '../../components/CircuitAnimation'
 import Image from 'next/image'
 import Menu from '@/components/menu'
 import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useTypewriter } from '@/hooks/useTypewriter'
+
+/* Messages selon le contexte de visite.
+   Défini hors du composant : la référence doit rester stable pour useTypewriter. */
+const MESSAGES = {
+  firstVisit: [
+    'Bienvenue cher visiteur',
+    "Je m'appelle Davy OLIVARES",
+    "Systeme en cours d'initialisation",
+    'Prêt à explorer mon univers numérique ?',
+  ],
+  shortReturn: ["Wow, déjà de retour ? Je n'ai pas eu le temps de me recharger..."],
+  longReturn: ["Heureux de te revoir ! Ca faisait un moment que je ne t'avais pas revu !"],
+  dotsPhrase: "Systeme en cours d'initialisation",
+} as const
 
 export default function Home() {
-  {/*Ajout de message selon le contexte*/}  
-  const message = {
-    firstVisit:[
-      'Bienvenue cher visiteur',
-      "Je m'appelle Davy OLIVARES",
-      "Systeme en cours d'initialisation",
-      'Prêt à explorer mon univers numérique ?'
-    ],
-    shortReturn: ["Wow, déjà de retour ? Je n'ai pas eu le temps de me recharger..."],
-    longReturn: ["Heureux de te revoir ! Ca faisait un moment que je ne t'avais pas revu !"],
-  }
-
-  {/*Etats reacts pour affiché et clean du texte*/}
-  const [displayedText, setDisplayedText] = useState<string[]>([])
-  const [hasPlayed, setHasPlayed] = useState(false)
-
-  useEffect(() => {
-    /*Récupération des données de visite via localStorage*/
-    const visited = localStorage.getItem('visited_homepage')
-    const lastVisit = localStorage.getItem('last_visit')
-
-    /*Récupération de la date et heure actuelle*/
-    const now = new Date().getTime()
-
-    /*Détermination des différents cas de visite ou non*/
-    if (visited && lastVisit) {
-      const diff = now - parseInt(lastVisit)
-      const minutes = diff / 1000 / 60
-      /*retour rapide (<15 min)*/
-      if (minutes < 15) {
-        setDisplayedText([message.shortReturn[0]])
-        setHasPlayed(true)
-      }
-      /*retour plus long (>15 min)*/
-      else {
-        setDisplayedText([message.longReturn[0]])
-        setHasPlayed(true)
-      }
-
-      /*Mise à jour de la dernière visite*/
-      localStorage.setItem('last_visit', now.toString())
-      return
-    }
-
-    /*Première visite (animation complète)*/
-    const phrases = message.firstVisit
-    let phraseIndex = 0
-    let charIndex = 0
-    let currentLine = ''
-    let tempDisplayed: string[] = []
-
-    let typing: NodeJS.Timeout
-    let pauseTimeout: NodeJS.Timeout
-    let dotsInterval: NodeJS.Timeout
-
-    const type = () => {
-      clearInterval(typing) /*permet de s'assurer de stopper tout interval existant*/
-
-      typing = setInterval(() => {
-
-        // Cas spécial : on ne tape pas "System initializing" lettre par lettre
-        if (phrases[phraseIndex].toLowerCase().includes("Systeme en cours d'initialisation")) {
-          clearInterval(typing) // on stoppe le typing normal
-          let dots = ''
-          let repeat = 0
-          dotsInterval = setInterval(() => {
-            dots = dots.length < 3 ? dots + '.' : ''
-            setDisplayedText([...tempDisplayed, `${phrases[phraseIndex]}${dots}`])
-            if (dots === '' && ++repeat >= 2) {
-              clearInterval(dotsInterval)
-              tempDisplayed = [...tempDisplayed, `${phrases[phraseIndex]} ...`]
-              phraseIndex++
-              charIndex = 0
-              setTimeout(type, 600)
-            }
-          }, 400)
-          return // ← important : on sort de la fonction ici !
-        }
-
-        /*Frappe normale lettre par lettre*/
-        currentLine += phrases[phraseIndex][charIndex]
-        setDisplayedText([...tempDisplayed, currentLine])
-        charIndex++
-
-        /*Fin de la phrase*/
-        if (charIndex >= phrases[phraseIndex].length) {
-          clearInterval(typing)
-
-          /*Si une phrase suivante existe, on recommence*/
-          tempDisplayed = [...tempDisplayed, currentLine]
-          currentLine = ''
-          phraseIndex++
-
-          if (phraseIndex < phrases.length) {
-            pauseTimeout = setTimeout(() => {
-              charIndex = 0
-              type()
-            }, 800)
-          } else { 
-            /*Fin de la séquence*/
-            localStorage.setItem('visited_homepage', 'true')
-            localStorage.setItem('last_visit', now.toString())
-            setHasPlayed(true)
-          }
-        }
-      }, 40)
-    }
-
-    /*Démarre le processus !*/
-    type()
-
-    /*Nettoyage pour empêcher les fuites de setInterval*/
-    return () => {
-      clearInterval(typing)
-      clearInterval(pauseTimeout)
-      clearInterval(dotsInterval)
-    }
-  }, [])  
-
+  const { lines: displayedText, hasFinished: hasPlayed } = useTypewriter(MESSAGES)
   return (
     <main className="relative flex items-center justify-center h-screen w-screen bg-black overflow-hidden">
       <CircuitAnimation />
@@ -185,7 +81,7 @@ export default function Home() {
             sizes="250px"
             priority
             style={{ objectFit: 'cover', borderRadius: '9999px' }}
-            className="avatar-img border-4 border-blue-500 shadow-[0_0_30px_#00aaff] animate-breath animate-avatarFloat"
+            className="avatar-img border-4 border-blue-500 shadow-[0_0_30px_#00aaff] animate-avatarFloat"
           />
         </div>
       </motion.div>

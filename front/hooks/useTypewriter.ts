@@ -5,6 +5,11 @@ type VisitMessages = {
   firstVisit: ReadonlyArray<string>
   shortReturn: ReadonlyArray<string>
   longReturn: ReadonlyArray<string>
+  /**
+   * Phrase de `firstVisit` à animer avec des points de suspension plutôt que
+   * frappée lettre par lettre. Comparaison insensible à la casse.
+   */
+  dotsPhrase?: string
 }
 
 type UseTypewriterResult = {
@@ -15,6 +20,10 @@ type UseTypewriterResult = {
 const LAST_VISIT_KEY = 'last_visit'
 const VISITED_KEY = 'visited_homepage'
 
+/**
+ * ⚠️ `messages` doit être une référence stable (constante définie hors du
+ * composant), sinon l'effet se relance à chaque rendu.
+ */
 export function useTypewriter(messages: VisitMessages): UseTypewriterResult {
   const [lines, setLines] = useState<string[]>([])
   const [hasFinished, setHasFinished] = useState(false)
@@ -56,8 +65,11 @@ export function useTypewriter(messages: VisitMessages): UseTypewriterResult {
       typingRef.current = setInterval(() => {
         const phrase = phrases[phraseIndex]
 
-        // Cas spécial : "System initializing" avec animation de points
-        if (phrase.toLowerCase().includes('system initializing')) {
+        // Cas spécial : phrase d'initialisation animée avec des points.
+        // (l'ancienne version comparait une chaîne mise en minuscules à un
+        // littéral capitalisé — la condition était toujours fausse)
+        const marker = messages.dotsPhrase?.toLowerCase()
+        if (marker && phrase.toLowerCase().includes(marker)) {
           if (typingRef.current) clearInterval(typingRef.current)
           let dots = ''
           let repeat = 0
